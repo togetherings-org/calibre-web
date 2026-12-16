@@ -16,7 +16,7 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-"""Read-along books with Talking Pages (https://github.com/togetherings/talking-pages).
+"""Read-along books with Talking Pages (https://github.com/togetherings-org/talking-pages).
 
 A read-along book is an ordinary EPUB 3 book with Media Overlays: its text, its narration, and when each word is
 read. A user who can edit books and upload files adds a recording to a book as one more format (MP3, M4B, ...),

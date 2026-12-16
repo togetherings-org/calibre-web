@@ -1,13 +1,13 @@
 #!/bin/sh
 # Puts the Talking Pages reader of a release (or a branch) in cps/static/talking-pages.
 #   scripts/update-talking-pages-reader.sh v0.2.0
-# Needs git, Python, and EduGame Kit (pip install git+https://github.com/togetherings/edugame-kit.git).
+# Needs git, Python, and EduGame Kit (pip install git+https://github.com/togetherings-org/edugame-kit.git).
 set -e
 ref="${1:?Say which Talking Pages release, like v0.2.0}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-git clone --quiet --depth 1 --branch "$ref" https://github.com/togetherings/talking-pages "$work/talking-pages"
+git clone --quiet --depth 1 --branch "$ref" https://github.com/togetherings-org/talking-pages "$work/talking-pages"
 keep="$work/keep"
 mkdir "$keep"
 cp "$here/cps/static/talking-pages/README.md" "$keep/" 2>/dev/null || true

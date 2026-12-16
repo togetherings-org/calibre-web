@@ -4,15 +4,15 @@ Calibre-Web is a web app that offers a clean and intuitive interface for browsin
 
 *This software is a friendly fork of [Calibre-Web](https://github.com/janeczku/calibre-web) designed to be run inside of an Internet-in-a-Box.*
 
-## This fork: togetherings/calibre-web
+## This fork: togetherings-org/calibre-web
 
 This is a fork of [iiab/calibre-web](https://github.com/iiab/calibre-web), the Internet-in-a-Box version of
-Calibre-Web, by [togetherings](https://github.com/togetherings). It adds features for schools. Everything else is
+Calibre-Web, by [Togetherings](https://github.com/togetherings-org). It adds features for schools. Everything else is
 IIAB's Calibre-Web as it is.
 
 ### What it adds
 
-- **Read-along books with [Talking Pages](https://github.com/togetherings/talking-pages).** A user who can edit
+- **Read-along books with [Talking Pages](https://github.com/togetherings-org/talking-pages).** A user who can edit
   books and upload files adds a recording to a book as one more format (MP3, M4B, ...; a video such as MP4 works
   too, and only its sound is used). They then choose **Make read-along** on the book's edit page. A background task
   makes an EPUB 3 book with Media Overlays, in which each word lights up as it's read, and it takes the place of the
@@ -50,7 +50,7 @@ IIAB's Calibre-Web as it is.
 Use this fork instead of IIAB's by adding these lines to `/etc/iiab/local_vars.yml`:
 
 ```yaml
-calibreweb_repo_url: https://github.com/togetherings/calibre-web
+calibreweb_repo_url: https://github.com/togetherings-org/calibre-web
 calibreweb_version: master
 ```
 
