@@ -2175,11 +2175,12 @@ def _configuration_update_helper():
         
         _config_int(to_save, "config_updatechannel")
 
-        # Sign in with Kolibri accounts: one of Kolibri's sign-in page (OpenID Connect, cps/oidc_login.py) or name and
-        # password on this login page (cps/kolibri_login.py), never both.
+        # Sign in with accounts from another program: one of a sign-in provider's page (OpenID Connect, such as Kolibri;
+        # cps/oidc_login.py) or Kolibri name and password on this login page (cps/kolibri_login.py), never both.
         _config_string(to_save, "config_kolibri_url")
         _config_string(to_save, "config_kolibri_link")
         _config_string(to_save, "config_oidc_client_id")
+        _config_string(to_save, "config_oidc_provider_name")
         if to_save.get("config_oidc_client_secret_e", ""):
             _config_string(to_save, "config_oidc_client_secret_e")
         if "config_kolibri_signin" in to_save:
