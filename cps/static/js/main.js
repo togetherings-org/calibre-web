@@ -32,6 +32,17 @@ function showElements($elements) {
     return setVisibilityState($elements, false);
 }
 
+function updateAlertText($alert, content) {
+    var text = (content || "").toString().trim();
+    $alert.text(text);
+    if (text) {
+        showElements($alert);
+    } else {
+        hideElements($alert);
+    }
+    return $alert;
+}
+
 if (typeof $.fn.modal !== "function" && window.bootstrap && window.bootstrap.Modal) {
     $.fn.modal = function modal(actionOrOptions) {
         return this.each(function() {
@@ -570,9 +581,14 @@ $(function() {
                 } else {
                     var type = "";
                 }
-                    $("<tr class=\"tr-clickable\" data-type=\"" + entry.type + "\" data-path=\"" +
+                    var row = $("<tr class=\"tr-clickable\" data-type=\"" + entry.type + "\" data-path=\"" +
                         entry.fullpath + "\"><td>" + type + "</td><td>" + entry.name + "</td><td>" +
-                        entry.size + "</td></tr>").appendTo($("#file_table"));
+                        entry.size + "</td></tr>");
+                    if (entry.name.charAt(0) === ".") {
+                        row.addClass("file-hidden").toggleClass("hidden",
+                            $("#file_show_hidden").attr("aria-pressed") !== "true");
+                    }
+                    row.appendTo($("#file_table"));
                 });
             },
             timeout: 2000
@@ -626,7 +642,7 @@ $(function() {
             url: getPath() + "/shutdown",
             data: JSON.stringify({"parameter":0}),
             success: function success() {
-                $("#spinner").show();
+                showElements($("#spinner"));
                 waitForAdminAlive(restartTimer);
             }
         });
@@ -643,6 +659,7 @@ $(function() {
             }
         });
     });
+
     $("#check_for_update").click(function() {
         var $this = $(this);
         var buttonText = $this.html();
@@ -667,8 +684,7 @@ $(function() {
                     if (data.update === true) {
                         hideElements($("#check_for_update"));
                         showElements($("#perform_update"));
-                        showElements($("#update_info"))
-                            .find("span").html(data.commit);
+                        updateAlertText($("#update_info"), data.commit);
 
                         data.history.forEach(function(entry) {
                             $("<tr><td>" + entry[0] + "</td><td>" + entry[1] + "</td></tr>").appendTo($("#update_table"));
@@ -981,6 +997,9 @@ $(function() {
     });
 
     $("#fileModal").on("show.bs.modal", function(e) {
+        $("#file_show_hidden").attr("aria-pressed", "false").removeClass("active")
+            .text($("#file_show_hidden").data("show-label"));
+        $("#file_table .file-hidden").addClass("hidden");
         var target = $(e.relatedTarget);
         var path = $("#" + target.data("link"))[0].value;
         var folder = target.data("folderonly");
@@ -991,6 +1010,14 @@ $(function() {
         $("#file_confirm").data("filefilter", (typeof filter === 'undefined') ? "" : filter);
         $("#file_confirm").data("newfile", target.data("newfile"));
         fillFileTable(path,"dir", folder, filter);
+    });
+
+    $("#file_show_hidden").click(function() {
+        var showHidden = $(this).attr("aria-pressed") !== "true";
+        $(this).attr("aria-pressed", showHidden ? "true" : "false")
+            .toggleClass("active", showHidden)
+            .text($(this).data(showHidden ? "hide-label" : "show-label"));
+        $("#file_table .file-hidden").toggleClass("hidden", !showHidden);
     });
 
     $("#file_confirm").click(function() {
