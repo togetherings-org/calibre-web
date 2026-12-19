@@ -48,6 +48,11 @@ CACHE_DIRECTORY = os.environ.get(
 # an initial metadata manifest (prior to downloading videos or media) here:
 XKLB_DB_FILE      = os.environ.get("XKLB_DB_FILE", "/library/calibre-web/xklb-metadata.db")
 
+# Videos are streamed by nginx (X-Accel-Redirect) from an internal location that serves this Calibre library, like
+# IIAB's "location /protected-stream/ { internal; alias /library/calibre-web/; }". A second instance with its own
+# library on the same web server needs its own internal location, named here.
+PROTECTED_STREAM_PATH = "/" + os.environ.get("PROTECTED_STREAM_PATH", "/protected-stream/").strip("/") + "/"
+
 # Maximum number of videos to download, from a playlist or channel
 MAX_VIDEOS_PER_DOWNLOAD = 100
 
