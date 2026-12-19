@@ -162,26 +162,31 @@
       <input type="text" class="form-control" id="config_googlebooks_api_key" name="config_googlebooks_api_key" value="{% if config.config_googlebooks_api_key != '' %}{{ config.config_googlebooks_api_key }}{% endif %}" autocomplete="off">
     </div>
     <div class="form-group">
-      <label for="config_kolibri_signin">{{_('Sign in with Kolibri accounts')}}</label>
+      <label for="config_kolibri_signin">{{_('Sign in with accounts from another program')}}</label>
       <select name="config_kolibri_signin" id="config_kolibri_signin" class="form-control" data-control="kolibri-signin" data-controlall="kolibri-signin-any">
         <option value="0" {% if not config.config_oidc_login and not config.config_kolibri_login %}selected{% endif %}>{{_('Off')}}</option>
-        <option value="1" {% if config.config_oidc_login %}selected{% endif %}>{{_("Kolibri's sign-in page (recommended, needs Kolibri's OpenID Connect plugin)")}}</option>
-        <option value="2" {% if config.config_kolibri_login and not config.config_oidc_login %}selected{% endif %}>{{_("Name and password on this login page")}}</option>
+        <option value="1" {% if config.config_oidc_login %}selected{% endif %}>{{_("A sign-in provider's page (OpenID Connect, such as Kolibri with its OpenID Connect plugin; recommended)")}}</option>
+        <option value="2" {% if config.config_kolibri_login and not config.config_oidc_login %}selected{% endif %}>{{_("Kolibri name and password on this login page")}}</option>
       </select>
     </div>
     <div data-related="kolibri-signin-any">
       <div class="form-group">
-        <label for="config_kolibri_url">{{_('Kolibri address on this server')}}</label>
+        <label for="config_kolibri_url">{{_("Sign-in provider's address on this server")}}</label>
         <input type="text" class="form-control" id="config_kolibri_url" name="config_kolibri_url" value="{% if config.config_kolibri_url != None %}{{ config.config_kolibri_url }}{% endif %}" autocomplete="off">
-        <p class="text-muted small">{{_('Where Calibre-Web reaches Kolibri, like http://127.0.0.1:8009/kolibri/')}}</p>
+        <p class="text-muted small">{{_('Where Calibre-Web reaches it, like http://127.0.0.1:8009/kolibri/ for Kolibri on the same server')}}</p>
       </div>
       <div class="form-group">
-        <label for="config_kolibri_link">{{_('Kolibri address for browsers')}}</label>
+        <label for="config_kolibri_link">{{_("Sign-in provider's address for browsers")}}</label>
         <input type="text" class="form-control" id="config_kolibri_link" name="config_kolibri_link" value="{% if config.config_kolibri_link != None %}{{ config.config_kolibri_link }}{% endif %}" autocomplete="off">
-        <p class="text-muted small">{{_('Where people open Kolibri in their browsers, like /kolibri/ or http://kolibri.school.lan/')}}</p>
+        <p class="text-muted small">{{_('Where people open it in their browsers, like /kolibri/ or http://kolibri.school.lan/')}}</p>
       </div>
     </div>
     <div data-related="kolibri-signin-1">
+      <div class="form-group">
+        <label for="config_oidc_provider_name">{{_("Sign-in provider's name")}}</label>
+        <input type="text" class="form-control" id="config_oidc_provider_name" name="config_oidc_provider_name" value="{% if config.config_oidc_provider_name != None %}{{ config.config_oidc_provider_name }}{% endif %}" autocomplete="off">
+        <p class="text-muted small">{{_('Shown on the sign-in button, like Kolibri')}}</p>
+      </div>
       <div class="form-group">
         <label for="config_oidc_client_id">{{_('Client ID')}}</label>
         <input type="text" class="form-control" id="config_oidc_client_id" name="config_oidc_client_id" value="{% if config.config_oidc_client_id != None %}{{ config.config_oidc_client_id }}{% endif %}" autocomplete="off">
@@ -189,7 +194,7 @@
       <div class="form-group">
         <label for="config_oidc_client_secret_e">{{_('Client secret')}}</label>
         <input type="password" class="form-control" id="config_oidc_client_secret_e" name="config_oidc_client_secret_e" value="" autocomplete="off" placeholder="{{ _('Leave this field empty to keep the current password.') }}">
-        <p class="text-muted small">{{_("People sign in on Kolibri's own page, with whatever their facility allows (no password, pictures, or a password), and signing out here signs out of Kolibri too. New accounts can read; an admin gives teachers more. Kolibri gives the client ID and secret when Calibre-Web is added to it, with this sign-in return address: %(url)s", url=url_for('oidc.authorized', _external=True))}}</p>
+        <p class="text-muted small">{{_("People sign in on the provider's own page (on Kolibri's, with whatever their facility allows: no password, pictures, or a password), and signing out here signs out there too. New accounts can read; an admin gives teachers more. The provider gives the client ID and secret when Calibre-Web is added to it, with this sign-in return address: %(url)s", url=url_for('oidc.authorized', _external=True))}}</p>
       </div>
     </div>
     <div data-related="kolibri-signin-2">
