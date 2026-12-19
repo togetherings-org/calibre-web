@@ -6,7 +6,8 @@ page, with a password, with their name only, or with pictures, whatever their Ko
 of Calibre-Web signs out of Kolibri too, so the next person on a shared computer doesn't get the last person's
 account.
 
-The code is in `cps/oidc_login.py`. It works with any OpenID Connect provider. These steps are for Kolibri on an
+The code is in `cps/oidc_login.py`. It works with any OpenID Connect provider (see [Other sign-in
+providers](#other-sign-in-providers)). These steps are for Kolibri on an
 Internet-in-a-Box (IIAB), where Kolibri is at `/kolibri/` and Calibre-Web at `/books/`. They were tested with
 Kolibri 0.19.5 and the provider plugin from Kolibri's repository, unchanged, behind nginx set up as IIAB sets it up, on
 plain HTTP.
@@ -66,20 +67,21 @@ security policy blocks, so the page stays blank.
 
 ## 3. Turn it on in Calibre-Web
 
-Admin > Edit Basic Configuration > Feature Configuration > **Sign in with Kolibri accounts** > **Kolibri's sign-in
-page (recommended, needs Kolibri's OpenID Connect plugin)**:
+Admin > Edit Basic Configuration > Feature Configuration > **Sign in with accounts from another program** > **A
+sign-in provider's page (OpenID Connect, such as Kolibri with its OpenID Connect plugin; recommended)**:
 
 | Setting | On IIAB |
 |---|---|
-| Kolibri address on this server | `http://127.0.0.1:8009/kolibri/` |
-| Kolibri address for browsers | `/kolibri/` |
+| Sign-in provider's address on this server | `http://127.0.0.1:8009/kolibri/` |
+| Sign-in provider's address for browsers | `/kolibri/` |
+| Sign-in provider's name | `Kolibri` |
 | Client ID | `calibre-web` |
 | Client secret | the one `oidccreateclient` printed |
 
 When you save, Calibre-Web checks that it can reach Kolibri's OpenID Connect plugin. If it can't, it says so and
 keeps the settings as they were.
 
-The other choice, **Name and password on this login page**, works with Kolibri as installed, without the plugin:
+The other choice, **Kolibri name and password on this login page**, works with Kolibri as installed, without the plugin:
 people type their Kolibri name and password into Calibre-Web's login form. Only one of the two is ever on. Accounts
 made by either are the same accounts, so a box can start with name and password and move to Kolibri's sign-in page
 later.
@@ -92,3 +94,23 @@ later.
   edit by hand.
 - A Kolibri name that is already an ordinary Calibre-Web account (like `admin`) can't sign in this way.
 - Accounts made by the name-and-password choice are taken over by the same person, and the other way round.
+
+## Other sign-in providers
+
+Nothing in the OpenID Connect sign-in is particular to Kolibri, so another provider (such as Authelia, Kanidm, or
+Rauthy) works with the same settings:
+
+- **Sign-in provider's name:** what the button says, as in **Sign in with Authelia**.
+- **Sign-in provider's address on this server:** the provider's issuer address as Calibre-Web reaches it. Calibre-Web
+  reads `.well-known/openid-configuration` under it.
+- **Sign-in provider's address for browsers:** the same address as browsers reach it, if that's different (as with
+  `/kolibri/` behind IIAB's nginx). Leave it empty when it's the same.
+- **Client ID and secret:** from adding Calibre-Web to the provider, with the sign-in return address shown under the
+  secret. The provider must allow the authorization code flow with the `openid`, `profile`, and `email` scopes, and should send
+  a `preferred_username` or `nickname`.
+
+The provider must be one you run yourself, on the same server or network: the ID token's signature isn't checked
+(it comes straight from the provider over the server's own connection), and its address is trusted for sign-in.
+
+Two Calibre-Web instances on one server are two separate clients of the provider, each with its own client ID,
+secret, and return address.

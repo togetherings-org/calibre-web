@@ -16,11 +16,12 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-"""Sign in with an OpenID Connect provider, such as Kolibri with its OpenID Connect provider plugin.
+"""Sign in with an OpenID Connect provider, such as Kolibri with its OpenID Connect provider plugin, or any other.
 
-Admin > Edit Basic Configuration > Feature Configuration > "Sign in with Kolibri accounts" > "Kolibri's sign-in page"
-turns it on (the other choice there, name and password, is cps/kolibri_login.py: only one is ever on). The login page
-then has a "Sign in with Kolibri" button. The code works with any OpenID Connect provider. It uses the authorization code flow:
+Admin > Edit Basic Configuration > Feature Configuration > "Sign in with accounts from another program" > "A sign-in
+provider's page" turns it on (the other choice there, Kolibri name and password, is cps/kolibri_login.py: only one is
+ever on). The login page then has a "Sign in with <name>" button, with the provider's name from the settings (Kolibri
+unless changed). Nothing here is particular to Kolibri. It uses the authorization code flow:
 
 1. /login/oidc sends the browser to the provider's sign-in page, with a random state and nonce kept in the session.
 2. The provider sends the browser back to /login/oidc/authorized with a code.
@@ -28,10 +29,10 @@ then has a "Sign in with Kolibri" button. The code works with any OpenID Connect
    secret), checks the ID token's issuer, audience, expiry, and nonce, and reads the person's details from the
    userinfo endpoint with the access token.
 
-Two addresses, shared with the name-and-password sign-in, because on Internet-in-a-Box Kolibri is reached differently
-by the browser and by the server:
-- "Kolibri address on this server" (like http://127.0.0.1:8009/kolibri/): discovery, token, and userinfo.
-- "Kolibri address for browsers" (like /kolibri/): the sign-in and sign-out pages. Endpoints from discovery that
+Two addresses, shared with the Kolibri name-and-password sign-in, because on Internet-in-a-Box a provider on the same
+box is reached differently by the browser and by the server:
+- "Sign-in provider's address on this server" (like http://127.0.0.1:8009/kolibri/): discovery, token, and userinfo.
+- "Sign-in provider's address for browsers" (like /kolibri/): the sign-in and sign-out pages. Endpoints from discovery that
   start with the server address are rewritten to start with this one.
 
 The ID token comes straight from the token endpoint over that server-to-server connection, so, as OpenID Connect
@@ -77,7 +78,8 @@ def enabled():
 
 
 def label():
-    return 'Kolibri'
+    """The provider's name, as people see it on the sign-in button and in messages."""
+    return (config.config_oidc_provider_name or '').strip() or 'Kolibri'
 
 
 def _server_base():
@@ -90,20 +92,20 @@ def _browser_base():
 
 
 def check_setup():
-    """When an admin chooses Kolibri's sign-in page: can Calibre-Web reach Kolibri's OpenID Connect plugin, and is
-    there a client ID and secret? A message if not (the settings are then not saved), None if all is well."""
+    """When an admin chooses a sign-in provider's page: can Calibre-Web reach the provider's discovery document, and
+    is there a client ID and secret? A message if not (the settings are then not saved), None if all is well."""
     _discovery.clear()
     if not config.config_oidc_client_id or not config.config_oidc_client_secret_e:
-        return _("Enter the client ID and secret Kolibri gave when Calibre-Web was added to it.")
+        return _("Enter the client ID and secret %(provider)s gave when Calibre-Web was added to it.", provider=label())
     try:
         doc = discovery()
         if not doc.get('authorization_endpoint') or not doc.get('token_endpoint'):
             raise ValueError('not an OpenID Connect discovery document')
     except (requests.RequestException, ValueError) as ex:
         log.error('OpenID Connect sign-in: %s: %s', _server_base(), ex)
-        return _("Kolibri's OpenID Connect plugin can't be reached at %(url)s. Install it (see "
-                 "docs/sign-in-with-kolibri.md), check Kolibri's address, or choose name and password.",
-                 url=_server_base() + '.well-known/openid-configuration')
+        return _("%(provider)s's OpenID Connect settings can't be reached at %(url)s. Check the provider's address on "
+                 "this server, or, for Kolibri, install its OpenID Connect plugin (see docs/sign-in-with-kolibri.md).",
+                 provider=label(), url=_server_base() + '.well-known/openid-configuration')
     return None
 
 
