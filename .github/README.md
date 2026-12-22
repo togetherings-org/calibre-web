@@ -7,7 +7,7 @@ Calibre-Web is a web app that offers a clean and intuitive interface for browsin
 ## This fork: togetherings-org/calibre-web
 
 This is a fork of [iiab/calibre-web](https://github.com/iiab/calibre-web), the Internet-in-a-Box version of
-Calibre-Web, by [Togetherings](https://github.com/togetherings-org). It adds features for schools. Everything else is
+Calibre-Web, by [Togetherings](https://github.com/togetherings-org). It adds read-along books and sign-in with Kolibri accounts. Everything else is
 IIAB's Calibre-Web as it is.
 
 ### What it adds
