@@ -2,6 +2,8 @@
 
 Calibre-Web is a web app that offers a clean and intuitive interface for browsing, reading, and downloading eBooks using a valid [Calibre](https://calibre-ebook.com) database.
 
+[What's next](https://faya.games/plans/#calibre-web) · [Report a problem](https://github.com/togetherings-org/calibre-web/issues)
+
 *This software is a friendly fork of [Calibre-Web](https://github.com/janeczku/calibre-web) designed to be run inside of an Internet-in-a-Box.*
 
 ## This fork: togetherings-org/calibre-web
@@ -331,3 +333,7 @@ We welcome suggestions for new features. Please create a new issue in the reposi
 ---
 
 Thank you for using Calibre-Web! We hope you enjoy managing your eBook library with our tool.
+
+---
+
+Modified by [Togetherings](https://github.com/togetherings-org) for [Faya Spot](https://github.com/togetherings-org/faya-spot).
