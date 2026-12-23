@@ -61,7 +61,7 @@ install the Talking Pages builder. Making read-along books afterwards works offl
 ### Problems, ideas, and plans
 
 Report problems with this version, and suggest ideas for it, in [this repository's issues](https://github.com/togetherings-org/calibre-web/issues).
-What's planned is on the [plans page](https://faya.togetherings.org/plans/#calibre-web). The reader and the builder have their own issues in
+What's planned is on the [plans page](https://faya.games/plans/#calibre-web). The reader and the builder have their own issues in
 [Talking Pages](https://github.com/togetherings-org/talking-pages/issues).
 
 ### How changes are made
