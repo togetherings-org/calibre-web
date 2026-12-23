@@ -38,7 +38,7 @@ def load_dependencies(optional=False):
         if os.path.exists(req_path):
             with open(req_path, 'r') as f:
                 for line in f:
-                    if not line.startswith('#') and not line == '\n' and not line.startswith('git'):
+                    if not line.startswith('#') and not line == '\n' and 'git+' not in line:
                         res = re.match(r'(.*?)([<=>\s]+)([\d\.]+),?\s?([<=>\s]+)?([\d\.]+)?(?:\s?;\s?'
                                        r'(?:(python_version)\s?([<=>]+)\s?\'([\d\.]+)\'|'
                                        r'(sys_platform)\s?([\!=]+)\s?\'([\w]+)\'))?', line.strip())

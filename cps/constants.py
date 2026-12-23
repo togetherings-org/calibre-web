@@ -48,16 +48,19 @@ CACHE_DIRECTORY = os.environ.get(
 # an initial metadata manifest (prior to downloading videos or media) here:
 XKLB_DB_FILE      = os.environ.get("XKLB_DB_FILE", "/library/calibre-web/xklb-metadata.db")
 
-# Videos are streamed by nginx (X-Accel-Redirect) from an internal location that serves this Calibre library, like
-# IIAB's "location /protected-stream/ { internal; alias /library/calibre-web/; }". A second instance with its own
-# library on the same web server needs its own internal location, named here.
-PROTECTED_STREAM_PATH = "/" + os.environ.get("PROTECTED_STREAM_PATH", "/protected-stream/").strip("/") + "/"
+# PROTECTED_STREAM_PATH, an environment variable, is no longer used: Calibre-Web streams videos itself, each instance
+# from its own library, so nginx needs no location for them. This comment names it because faya-spot's installer looks
+# for that word here to know that a second instance can have its own library (steps/80-calibre-web-videos.sh).
 
 # Maximum number of videos to download, from a playlist or channel
 MAX_VIDEOS_PER_DOWNLOAD = 100
 
 # Maximum number of gigabytes to download, from a playlist or channel (not yet implemented!)
 MAX_GB_PER_DOWNLOAD = 10
+
+# scripts/lb-wrapper runs from this folder, with the lb (library) and yt-dlp
+# that requirements.txt installs beside the Python running Calibre-Web.
+LB_WRAPPER        = os.environ.get("LB_WRAPPER", os.path.join(BASE_DIR, "scripts", "lb-wrapper"))
 
 if HOME_CONFIG:
     home_dir = os.path.join(os.path.expanduser("~"), ".calibre-web")
@@ -166,6 +169,8 @@ MAX_KOBO_SYNC_LIMIT = 1000
 
 EXTENSIONS_AUDIO = {'mp3', 'ogg', 'opus', 'wav', 'flac', 'm4a', 'm4b'}
 EXTENSIONS_VIDEO = {'mp4', 'webm', 'mkv'}
+# Largest request body accepted (uploads); matches IIAB's nginx client_max_body_size
+UPLOAD_MAX_BYTES = 10000 * 1024 * 1024
 EXTENSIONS_IMAGE = {'jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'}    
 EXTENSIONS_CONVERT_FROM = ['pdf', 'epub', 'mobi', 'azw3', 'docx', 'rtf', 'fb2', 'lit', 'lrf',
                            'txt', 'htmlz', 'rtf', 'odt', 'cbz', 'cbr', 'prc']
