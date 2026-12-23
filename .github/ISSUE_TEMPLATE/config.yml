@@ -1,1 +1,11 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
+contact_links:
+  - name: Making or reading read-along books outside Calibre-Web
+    url: https://github.com/togetherings-org/talking-pages/issues
+    about: The reader and the builder are Talking Pages, which has its own issues.
+  - name: Something else in Internet-in-a-Box
+    url: https://github.com/iiab/iiab/issues
+    about: For the rest of the box, not its e-book library.
+  - name: Calibre-Web without our additions
+    url: https://github.com/janeczku/calibre-web/issues
+    about: For a problem you also have with the original Calibre-Web.
