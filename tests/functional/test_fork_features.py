@@ -283,7 +283,7 @@ def test_a_sign_in_providers_page(books, admin, kolibri, pot):
     answer = admin.post("/admin/ajaxconfig", data={
         "csrf_token": admin.token("/admin/config"), "config_kolibri_signin": "1", "config_kolibri_url": kolibri,
         "config_kolibri_link": kolibri, "config_oidc_provider_name": "Kolibri", "config_oidc_client_id": "books",
-        "config_oidc_client_secret_e": "a secret", "config_uploading": "on",
+        "config_oidc_client_secret_e": "a secret", "config_uploading": "on", "config_password_min_length": "8",
         "config_upload_formats": "epub,mp3,mp4"})
     assert answer.status_code == 200 and "danger" not in answer.text, answer.text
     for _ in range(60):                                 # some settings restart Calibre-Web
