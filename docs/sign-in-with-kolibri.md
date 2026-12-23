@@ -57,7 +57,8 @@ It prints the client secret. Then, in `kolibri shell`:
 from oidc_provider.models import Client
 c = Client.objects.get(client_id="calibre-web")
 c.client_type = "confidential"     # Calibre-Web keeps the secret on the server: no "Request for Permission" page
-c.post_logout_redirect_uris = ["http://box/books/login"]    # where signing out returns to
+# Where signing out returns to: the login page, at every address above.
+c.post_logout_redirect_uris = ["http://box/books/login", "http://box.lan/books/login"]
 c.save()
 ```
 
@@ -107,7 +108,8 @@ Rauthy) works with the same settings:
   `/kolibri/` behind IIAB's nginx). Leave it empty when it's the same.
 - **Client ID and secret:** from adding Calibre-Web to the provider, with the sign-in return address shown under the
   secret. The provider must allow the authorization code flow with the `openid`, `profile`, and `email` scopes, and should send
-  a `preferred_username` or `nickname`.
+  a `preferred_username` or `nickname`. If it keeps a list of sign-out return addresses, add Calibre-Web's login page
+  (`/login`) at every address people use.
 
 The provider must be one you run yourself, on the same server or network: the ID token's signature isn't checked
 (it comes straight from the provider over the server's own connection), and its address is trusted for sign-in.
