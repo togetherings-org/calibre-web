@@ -1,0 +1,65 @@
+name: Trial
+on:
+  push:
+    branches: [claude/sync-iiab-trial]
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v6
+        with: {python-version: "${{ matrix.python }}"}
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg espeak-ng nginx-light imagemagick libmagic1
+      - run: |
+          python -m venv /tmp/venv && echo /tmp/venv/bin >> $GITHUB_PATH
+          /tmp/venv/bin/pip install -q -r requirements.txt pytest pytest-splinter pytest-bdd selenium
+          git clone -q --depth 1 --branch v0.2.0 https://github.com/togetherings-org/talking-pages /tmp/tp
+      - name: Settings made by the fork before the update
+        run: |
+          git worktree add -q /tmp/old origin/master
+          mkdir /tmp/olddb
+          (cd /tmp/old && python cps.py -p /tmp/olddb/app.db -g /tmp/olddb/g.db -s 'admin:Admin-1234')
+          python - <<'P'
+          import sqlite3
+          d=sqlite3.connect("/tmp/olddb/app.db")
+          for i in (0,1): d.execute("INSERT INTO book_read_link (book_id,user_id,read_status,times_started_reading) VALUES (7,1,?,0)",(i,))
+          d.execute("UPDATE settings SET config_oidc_login=1, config_oidc_provider_name='Kolibri', config_calibre_dir='/tmp/olddb'"); d.commit()
+          P
+          cp library/metadata.db /tmp/olddb/
+          CALIBRE_PORT=8199 python cps.py -p /tmp/olddb/app.db -g /tmp/olddb/g.db & sleep 15
+          sqlite3 /tmp/olddb/app.db 'select config_port from settings' || true
+          curl -s localhost:8083/login | grep -q 'id="oidc_login"' && echo "OLD SETTINGS OK"
+          kill %1
+      - name: Tests, straight to Calibre-Web
+        if: always()
+        run: python -m pytest -q -rs tests/unit tests/functional/test_fork_features.py tests/functional/test_sign_out_address.py -p no:cacheprovider --durations=5
+        env: {READALONG_TEST_BOOK: /tmp/tp/tests/fixtures/west-african-folk-tales-gutenberg.epub, READALONG_TEST_RECORDING: /tmp/tp/tests/fixtures/west-african-folk-tales-01-librivox.mp3}
+      - name: Tests, through nginx
+        if: always()
+        run: |
+          mkdir -p /tmp/ng/conf.d /tmp/ng/t
+          cat > /tmp/ng/nginx.conf <<'N'
+          pid /tmp/ng/pid; error_log /tmp/ng/error.log;
+          events {}
+          http { access_log off; client_body_temp_path /tmp/ng/t/a; proxy_temp_path /tmp/ng/t/b; fastcgi_temp_path /tmp/ng/t/c; uwsgi_temp_path /tmp/ng/t/d; scgi_temp_path /tmp/ng/t/e;
+            server { listen 8090; client_max_body_size 10000M; include /tmp/ng/conf.d/*.conf; } }
+          N
+          nginx -c /tmp/ng/nginx.conf
+          python .github/trial/patch.py
+          python -m pytest -q -rs tests/functional/test_fork_features.py -p no:cacheprovider
+      - name: yt-dlp update
+        if: always()
+        run: |
+          yt-dlp --version; rm -f scripts/*.timer
+          bash scripts/yt-dlp-updater 2>&1 | tail -5
+          yt-dlp --version; pip check || true
+      - name: yt-dlp update with the line as it was
+        if: always()
+        run: |
+          sed -i 's/^talking-pages @ //' requirements.txt; rm -f scripts/*.timer
+          bash scripts/yt-dlp-updater 2>&1 | tail -5
