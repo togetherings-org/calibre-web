@@ -46,7 +46,8 @@ Calibre-Web account is never taken over: that sign-in is refused. Accounts made 
 (cps/kolibri_login.py: "kolibri:<facility>:<user id>") are taken over when the user id is the same person's.
 
 Signing out of Calibre-Web also signs out of the provider (its end-session endpoint, with the ID token as a hint),
-so the next person on a shared computer doesn't get the last person's account.
+so the next person on a shared computer doesn't get the last person's account. It asks the provider to come back to
+the login page at the address the person is using, which must be one of the sign-out return addresses the provider has.
 """
 
 import base64
@@ -299,4 +300,9 @@ def logout_redirect():
         return None
     if not endpoint:
         return None
-    return for_browser(endpoint) + '?' + urlencode({'id_token_hint': id_token})
+    # Come back at the address this person uses. Without it, a provider that knows Calibre-Web by several addresses
+    # may choose another one, which might not work on this person's network.
+    return for_browser(endpoint) + '?' + urlencode({
+        'id_token_hint': id_token,
+        'post_logout_redirect_uri': url_for('web.login', _external=True),
+    })
