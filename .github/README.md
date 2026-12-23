@@ -58,6 +58,12 @@ Then run `cd /opt/iiab/iiab && sudo ./runrole --reinstall calibre-web`. The rein
 install the Talking Pages builder. Making read-along books afterwards works offline. Installing `espeak-ng`
 (`sudo apt install espeak-ng`) gives better pronunciation guesses for names.
 
+### Problems, ideas, and plans
+
+Report problems with this version, and suggest ideas for it, in [this repository's issues](https://github.com/togetherings-org/calibre-web/issues).
+What's planned is on the [plans page](https://faya.togetherings.org/plans/#calibre-web). The reader and the builder have their own issues in
+[Talking Pages](https://github.com/togetherings-org/talking-pages/issues).
+
 ### How changes are made
 
 Changes reach `master` through pull requests to this repository. Nothing from this fork is sent to iiab/calibre-web
@@ -309,7 +315,7 @@ To contribute, please check our [Contributing Guidelines](https://github.com/iia
 
 ### Reporting Bugs
 
-If you encounter bugs or issues, please report them in the [issues section](https://github.com/iiab/calibre-web/issues) of the repository. Be sure to include detailed information about your setup and the problem encountered.
+If you encounter bugs or issues, please report them in [this repository's issues](https://github.com/togetherings-org/calibre-web/issues). Be sure to include detailed information about your setup and the problem encountered.
 
 If your problem is generic to the [upstream janeczku/calibre-web](https://github.com/janeczku/calibre-web/issues) you may wish to report your issue there.
 
