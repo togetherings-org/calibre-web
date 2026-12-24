@@ -2,6 +2,8 @@
 
 Calibre-Web is a web app that offers a clean and intuitive interface for browsing, reading, and downloading eBooks using a valid [Calibre](https://calibre-ebook.com) database.
 
+[What's next](https://faya.games/plans/#calibre-web) · [Report a problem](https://github.com/togetherings-org/calibre-web/issues)
+
 *This software is a friendly fork of [Calibre-Web](https://github.com/janeczku/calibre-web) designed to be run inside of an Internet-in-a-Box.*
 
 ## This fork: togetherings-org/calibre-web
@@ -61,7 +63,7 @@ install the Talking Pages builder. Making read-along books afterwards works offl
 ### Problems, ideas, and plans
 
 Report problems with this version, and suggest ideas for it, in [this repository's issues](https://github.com/togetherings-org/calibre-web/issues).
-What's planned is on the [plans page](https://faya.togetherings.org/plans/#calibre-web). The reader and the builder have their own issues in
+What's planned is on the [plans page](https://faya.games/plans/#calibre-web). The reader and the builder have their own issues in
 [Talking Pages](https://github.com/togetherings-org/talking-pages/issues).
 
 ### How changes are made
@@ -331,3 +333,7 @@ We welcome suggestions for new features. Please create a new issue in the reposi
 ---
 
 Thank you for using Calibre-Web! We hope you enjoy managing your eBook library with our tool.
+
+---
+
+Modified by [Togetherings](https://github.com/togetherings-org) for [Faya Spot](https://github.com/togetherings-org/faya-spot).
