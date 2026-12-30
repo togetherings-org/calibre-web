@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 {% from theme('modal_dialogs.html') import restrict_modal, delete_book, filechooser_modal, delete_confirm_modal, change_confirm_modal, media_download_modal %}
 {% import 'image.html' as image %}
@@ -24,6 +25,7 @@
     <link href="{{ url_for('static', filename='css/upload.css') }}" rel="stylesheet" media="screen">
     <link href="{{ url_for('static', filename='css/bootstrap-icons.min.css') }}" rel="stylesheet" media="screen">
     <link href="{{ url_for('static', filename='css/standard.css') }}" rel="stylesheet" media="screen">
+    <link href="{{ url_for('static', filename='css/media-covers.css') }}" rel="stylesheet" media="screen">
   </head>
   <body class="{{ page }} {{ bodyClass }}">
     <!-- Static navbar -->
@@ -176,7 +178,7 @@
       <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="bookDetailsModalLabel">{{_('Book Details')}}</h5>
+            <h5 class="modal-title" id="bookDetailsModalLabel">{{_('Details')}}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{_('Close')}}"></button>
           </div>
           <div class="modal-body">...</div>
@@ -202,6 +204,7 @@
     <script src="{{ url_for('static', filename='js/uploadprogress.js') }}"> </script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/standard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/media-covers.js') }}"></script>
     {% block js %}{% endblock %}
   </body>
 </html>
