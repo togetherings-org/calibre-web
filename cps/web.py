@@ -35,6 +35,7 @@ from .cw_login import login_user, logout_user, current_user
 from flask_limiter.util import get_remote_address
 from sqlalchemy.exc import IntegrityError, InvalidRequestError, OperationalError
 from sqlalchemy.sql.expression import text, func, false, not_, and_, or_
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.sql.functions import coalesce
 from werkzeug.datastructures import Headers
@@ -49,7 +50,8 @@ from .helper import check_valid_domain, check_email, check_username, \
     get_book_cover, get_series_cover_thumbnail, get_download_link, send_mail, generate_random_password, \
     send_registration_mail, send_password_reset_mail, create_password_reset_token, check_send_to_ereader, \
     check_read_formats, tags_filters, valid_email, edit_book_read_status, valid_password, \
-    get_browseable_custom_column, format_custom_column_value, custom_column_page
+    get_browseable_custom_column, format_custom_column_value, parse_custom_column_value, custom_column_page
+from .binary_helper import resolve_binary_path, SUPPORTED_UNRAR_BINARIES
 from .pagination import Pagination
 from .redirect import get_redirect_location
 from .cw_babel import get_available_locale
@@ -61,6 +63,7 @@ from .services.worker import WorkerThread
 from .tasks_status import render_task_status
 from .usermanagement import user_login_required
 from .string_helper import strip_whitespaces
+from .media_context import get_media_db_filter
 
 
 feature_support = {
@@ -206,7 +209,7 @@ def update_view():
             for param in to_save[element]:
                 current_user.set_view_property(element, param, to_save[element][param])
     except Exception as ex:
-        log.error("Could not save view_settings: %r %r: %e", request, to_save, ex)
+        log.error("Could not save view_settings: %r %r: %s", request, to_save, ex)
         return "Invalid request", 400
     return "1", 200
 
@@ -379,7 +382,12 @@ def generate_char_list(entries): # data_colum, db_link):
     return char_list
 
 
-def get_custom_column_entries(column, order):
+def get_custom_column_entries(column, order, none_first=False):
+    """Return (category, count) entries ordered by ``order``.
+
+    The synthetic "None" entry is not part of the SQL result, so its position has to
+    be chosen explicitly: first when sorting ascending, last when sorting descending.
+    """
     cc_class = db.cc_classes[column.id]
     if getattr(column, 'normalized', False):
         entries = (calibre_db.session.query(cc_class, func.count(db.Books.id).label('count'))
@@ -388,7 +396,8 @@ def get_custom_column_entries(column, order):
                    .group_by(cc_class.id)
                    .order_by(order)
                    .all())
-        formatted_entries = [[db.Category(format_custom_column_value(column, entry[0].value), entry[0].id), entry[1]]
+        formatted_entries = [[db.Category(format_custom_column_value(column, entry[0].value), entry[0].id,
+                                          rating=entry[0].value if column.datatype == 'rating' else None), entry[1]]
                              for entry in entries]
     else:
         entries = (calibre_db.session.query(cc_class.value, func.count(db.Books.id).label('count'))
@@ -397,14 +406,19 @@ def get_custom_column_entries(column, order):
                    .group_by(cc_class.value)
                    .order_by(order)
                    .all())
-        formatted_entries = [[db.Category(format_custom_column_value(column, entry[0]), str(entry[0])), entry[1]]
+        formatted_entries = [[db.Category(format_custom_column_value(column, entry[0]), str(entry[0]),
+                                          rating=entry[0] if column.datatype == 'rating' else None), entry[1]]
                              for entry in entries]
     no_value_count = (calibre_db.session.query(db.Books)
                       .filter(~getattr(db.Books, custom_column_page(column.id)).any())
                       .filter(calibre_db.common_filters())
                       .count())
     if no_value_count:
-        formatted_entries.append([db.Category(_("None"), "none"), no_value_count])
+        none_entry = [db.Category(_("None"), "none"), no_value_count]
+        if none_first:
+            formatted_entries.insert(0, none_entry)
+        else:
+            formatted_entries.append(none_entry)
     return formatted_entries
 
 
@@ -480,6 +494,14 @@ def render_books_list(data, sort_param, book_id, page):
         return render_language_books(page, book_id, order)
     elif data == "archived":
         return render_archived_books(page, order)
+    elif data == "videos":
+        return render_media_books(page, "video", order)
+    elif data == "audios":
+        return render_media_books(page, "audio", order)
+    elif data == "images":
+        return render_media_books(page, "image", order)
+    elif data == "books":
+        return render_media_books(page, "book", order)
     elif data == "search":
         term = request.args.get('query', None)
         offset = int(int(config.config_books_per_page) * (page - 1))
@@ -496,7 +518,7 @@ def render_books_list(data, sort_param, book_id, page):
                                                                 db.Books.id == db.books_series_link.c.book,
                                                                 db.Series)
         return render_title_template('index.html', random=random, entries=entries, pagination=pagination,
-                                     title=_("Books"), page=website, order=order[1])
+                                     title=_("All Media"), page=website, order=order[1])
 
 
 def render_rated_books(page, book_id, order):
@@ -511,7 +533,7 @@ def render_rated_books(page, book_id, order):
                                                                 db.Series)
 
         return render_title_template('index.html', random=random, entries=entries, pagination=pagination,
-                                     id=book_id, title=_("Top Rated Books"), page="rated", order=order[1])
+                                     id=book_id, title=_("Top Rated"), page="rated", order=order[1])
     else:
         abort(404)
 
@@ -538,9 +560,31 @@ def render_discover_books(book_id):
                                                             config_read_column=config.config_read_column)
         pagination = Pagination(1, config.config_books_per_page, config.config_books_per_page)
         return render_title_template('index.html', random=false(), entries=entries, pagination=pagination, id=book_id,
-                                     title=_("Discover (Random Books)"), page="discover")
+                                     title=_("Discover"), page="discover")
     else:
         abort(404)
+
+
+def render_media_books(page, media_type, order):
+    media_filter = get_media_db_filter(db, media_type)
+    entries, random, pagination = calibre_db.fill_indexpage(page, 0, db.Books, media_filter, order[0],
+                                                            True, config.config_read_column,
+                                                            db.books_series_link,
+                                                            db.Books.id == db.books_series_link.c.book,
+                                                            db.Series)
+    if current_user.show_detail_random():
+        # the random row above the list holds this kind too
+        random = (calibre_db.generate_linked_query(config.config_read_column, db.Books)
+                  .filter(media_filter).filter(calibre_db.common_filters())
+                  .order_by(func.random()).limit(config.config_random_books).all())
+    title_map = {
+        "video": _("Videos"),
+        "audio": _("Audio"),
+        "image": _("Images"),
+        "book": _("Books")
+    }
+    return render_title_template('index.html', random=random, entries=entries, pagination=pagination,
+                                 title=title_map[media_type], page=f"{media_type}s", order=order[1])
 
 
 def render_hot_books(page, order):
@@ -574,7 +618,7 @@ def render_hot_books(page, order):
         num_books = entries.__len__()
         pagination = Pagination(page, config.config_books_per_page, num_books)
         return render_title_template('index.html', random=random, entries=entries, pagination=pagination,
-                                     title=_("Hot Books (Most Downloaded)"), page="hot", order=order[1])
+                                     title=_("Hot (Most Downloaded)"), page="hot", order=order[1])
     else:
         abort(404)
 
@@ -823,20 +867,14 @@ def custom_property_books(column_id, book_id, page):
             val = value.value
             filter_expr = relation.any(db.cc_classes[column_id].id == book_id)
         else:
-            val = book_id
-            if column.datatype == 'bool':
-                val = (str(book_id).lower() == 'true')
-            elif column.datatype == 'int':
-                try: val = int(book_id)
-                except ValueError: abort(404)
-            elif column.datatype == 'float':
-                try: val = float(book_id)
-                except ValueError: abort(404)
-            elif column.datatype == 'datetime':
-                from datetime import datetime
-                try: val = datetime.strptime(book_id[:19], "%Y-%m-%d %H:%M:%S")
-                except ValueError: abort(404)
-            filter_expr = relation.any(db.cc_classes[column_id].value == val)
+            try:
+                val = parse_custom_column_value(column, book_id)
+            except (TypeError, ValueError):
+                abort(404)
+            if column.datatype == 'datetime':
+                filter_expr = relation.any(func.datetime(db.cc_classes[column_id].value) == func.datetime(val))
+            else:
+                filter_expr = relation.any(db.cc_classes[column_id].value == val)
 
         entries, random, pagination = calibre_db.fill_indexpage(page, 0,
                                                                 db.Books,
@@ -917,10 +955,10 @@ def render_read_books(page, are_read, as_xml=False, order=None):
         return entries, pagination
     else:
         if are_read:
-            name = _('Read Books') + ' (' + str(pagination.total_count) + ')'
+            name = _('Read') + ' (' + str(pagination.total_count) + ')'
             page_name = "read"
         else:
-            name = _('Unread Books') + ' (' + str(pagination.total_count) + ')'
+            name = _('Unread') + ' (' + str(pagination.total_count) + ')'
             page_name = "unread"
         return render_title_template('index.html', random=random, entries=entries, pagination=pagination,
                                      title=name, page=page_name, order=order[1])
@@ -943,7 +981,7 @@ def render_archived_books(page, sort_param):
                                                                                 True,
                                                                                 True, config.config_read_column)
 
-    name = _('Archived Books') + ' (' + str(len(entries)) + ')'
+    name = _('Archived') + ' (' + str(len(entries)) + ')'
     page_name = "archived"
     return render_title_template('index.html', random=random, entries=entries, pagination=pagination,
                                  title=name, page=page_name, order=sort_param[1])
@@ -966,7 +1004,7 @@ def books_list(data, sort_param, book_id, page):
 
 # Limit number of routes to avoid redirects
 data =["rated", "discover", "unread", "read", "hot", "download", "author", "publisher", "series", "ratings", "formats",
-       "category", "language", "archived", "search", "advsearch", "newest"]
+       "category", "language", "archived", "search", "advsearch", "newest", "videos", "audios", "images", "books"]
 for d in data:
     web.add_url_rule('/{}/<sort_param>'.format(d), view_func=books_list, defaults={'page': 1, 'book_id': 1, "data": d})
     web.add_url_rule('/{}/<sort_param>/'.format(d), view_func=books_list, defaults={'page': 1, 'book_id': 1, "data": d})
@@ -979,7 +1017,7 @@ for d in data:
 def books_table():
     visibility = current_user.view_settings.get('table', {})
     cc = calibre_db.get_cc_columns(config, filter_config_custom_read=True)
-    return render_title_template('book_table.html', title=_("Books List"), cc=cc, page="book_table",
+    return render_title_template('book_table.html', title=_("List"), cc=cc, page="book_table",
                                  visibility=visibility)
 
 
@@ -1165,14 +1203,18 @@ def custom_property_list(column_id):
     if not column or not current_user.check_visibility(constants.SIDEBAR_CATEGORY):
         abort(404)
     page_key = custom_column_page(column_id)
+    # Register the unicode-aware lower() used to sort text/enumeration values.
+    calibre_db.create_functions()
+    value_column = db.cc_classes[column_id].value
+    if column.datatype in ('text', 'enumeration'):
+        value_column = func.lower(value_column)
     if current_user.get_view_property(page_key, 'dir') == 'desc':
-        order = db.cc_classes[column_id].value.desc()
+        order = value_column.desc()
         order_no = 0
     else:
-        order = db.cc_classes[column_id].value.asc()
+        order = value_column.asc()
         order_no = 1
-    entries = get_custom_column_entries(column, order)
-    entries = sorted(entries, key=lambda x: x[0].name.lower(), reverse=not order_no)
+    entries = get_custom_column_entries(column, order, none_first=order_no == 1)
     char_list = generate_char_list(entries)
     return render_title_template('list.html', entries=entries, folder='web.custom_property_books', charlist=char_list,
                                  title=column.name, page=page_key, data=page_key, order=order_no,
@@ -1216,6 +1258,7 @@ def series_list():
                        .group_by(text('books_series_link.series'))
                        .having(or_(func.max(db.Books.series_index), db.Books.series_index==""))
                        .order_by(order)
+                       .options(selectinload(db.Books.data))
                        .all())
             return render_title_template('grid.html', entries=entries, folder='web.books_list', charlist=char_list,
                                          title=_("Series"), page="serieslist", data="series", bodyClass="grid-view",
