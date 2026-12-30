@@ -1,6 +1,7 @@
-"""What this fork adds, against running Calibre-Webs: a second one with its own library, read-along books, and signing
-in with a provider's page or with Kolibri names and passwords. Each Calibre-Web gets a library and settings of its own
-in a temporary folder, on a free port, at an address like nginx gives it on a box (/books, /videos).
+"""What this fork adds, against a running Calibre-Web: read-along books, and signing in with a provider's page or with
+Kolibri names and passwords. Also that one library keeps books and videos apart, which Faya Spot counts on. The
+Calibre-Web gets a library and settings of its own in a temporary folder, on a free port, at an address like nginx gives
+it on a box (/books).
 
 The last test makes a read-along book from a real recording. It runs only when READALONG_TEST_BOOK (an EPUB) and
 READALONG_TEST_RECORDING are set, and needs ffmpeg."""
@@ -174,13 +175,6 @@ def books(tmp_path_factory, kolibri):
 
 
 @pytest.fixture(scope="module")
-def videos(tmp_path_factory):
-    server = CalibreWeb(tmp_path_factory.mktemp("second"), "videos")
-    yield server.start()
-    server.stop()
-
-
-@pytest.fixture(scope="module")
 def admin(books):
     visitor = books.visitor()
     visitor.sign_in()
@@ -188,24 +182,24 @@ def admin(books):
     return visitor
 
 
-# ------------------------------------------------------------------------------ videos, in two libraries
-def test_each_library_plays_its_own_videos(books, videos, admin):
-    other = videos.visitor()
-    other.sign_in()
-    for visitor in (admin, other):
-        video = MP4 + os.urandom(3_000_000)
-        book = visitor.upload("Clip.mp4", video, visitor.token("/"))
-        play = "/read/%d/mp4" % book
-        answer = visitor.get(play)
-        assert answer.status_code == 200 and answer.content == video
-        assert answer.headers["Content-Type"] == "video/mp4"
-        assert "X-Accel-Redirect" not in answer.headers
-        # Moving to another place in the video asks for a part of it
-        answer = visitor.get(play, headers={"Range": "bytes=1000000-1999999"})
-        assert answer.status_code == 206 and answer.content == video[1000000:2000000]
-        assert answer.headers["Content-Range"] == "bytes 1000000-1999999/%d" % len(video)
-        answer = visitor.get(play, headers={"Range": "bytes=2999000-"})
-        assert answer.status_code == 206 and answer.content == video[2999000:]
+# ------------------------------------------------------------------------------ videos, in the books' library
+def test_videos_play_and_have_a_page_of_their_own(admin):
+    video = MP4 + os.urandom(3_000_000)
+    book = admin.upload("Clip.mp4", video, admin.token("/"))
+    play = "/read/%d/mp4" % book
+    answer = admin.get(play)
+    assert answer.status_code == 200 and answer.content == video
+    assert answer.headers["Content-Type"] == "video/mp4"
+    assert "X-Accel-Redirect" not in answer.headers
+    # Moving to another place in the video asks for a part of it
+    answer = admin.get(play, headers={"Range": "bytes=1000000-1999999"})
+    assert answer.status_code == 206 and answer.content == video[1000000:2000000]
+    assert answer.headers["Content-Range"] == "bytes 1000000-1999999/%d" % len(video)
+    answer = admin.get(play, headers={"Range": "bytes=2999000-"})
+    assert answer.status_code == 206 and answer.content == video[2999000:]
+    # The addresses that the box's Books and Videos tiles open
+    assert "/book/%d" % book in admin.get("/videos/stored").text
+    assert "/book/%d" % book not in admin.get("/books/stored").text
 
 
 # ------------------------------------------------------------------------------ read-along books
