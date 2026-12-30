@@ -48,10 +48,6 @@ CACHE_DIRECTORY = os.environ.get(
 # an initial metadata manifest (prior to downloading videos or media) here:
 XKLB_DB_FILE      = os.environ.get("XKLB_DB_FILE", "/library/calibre-web/xklb-metadata.db")
 
-# PROTECTED_STREAM_PATH, an environment variable, is no longer used: Calibre-Web streams videos itself, each instance
-# from its own library, so nginx needs no location for them. This comment names it because faya-spot's installer looks
-# for that word here to know that a second instance can have its own library (steps/80-calibre-web-videos.sh).
-
 # Maximum number of videos to download, from a playlist or channel
 MAX_VIDEOS_PER_DOWNLOAD = 100
 
