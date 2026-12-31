@@ -1012,6 +1012,19 @@ for d in data:
     web.add_url_rule('/{}/<sort_param>/<book_id>/<int:page>'.format(d), defaults={"data": d}, view_func=books_list)
 
 
+# Addresses short enough to type for the pages of each kind of file. They have an endpoint of their own, because with
+# books_list's, the longer addresses above would redirect here. /audios goes on to /audio.
+@login_required_if_no_ano
+def media_page(data):
+    return render_books_list(data, "stored", 1, 1)
+
+
+for address, d in (("books", "books"), ("videos", "videos"), ("audio", "audios"), ("audios", "audios"),
+                   ("images", "images")):
+    web.add_url_rule('/' + address, endpoint="media_page", view_func=media_page, defaults={"data": d},
+                     strict_slashes=False)
+
+
 @web.route("/table")
 @user_login_required
 def books_table():

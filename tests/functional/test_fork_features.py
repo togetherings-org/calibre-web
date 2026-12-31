@@ -200,6 +200,16 @@ def test_videos_play_and_have_a_page_of_their_own(admin):
     # The addresses that the box's Books and Videos tiles open
     assert "/book/%d" % book in admin.get("/videos/stored").text
     assert "/book/%d" % book not in admin.get("/books/stored").text
+    # The addresses people can type, which open the page without going on to a longer one
+    for address in ("/videos", "/videos/", "/books", "/books/", "/audio", "/audio/", "/images"):
+        answer = admin.get(address)
+        assert answer.status_code == 200 and not answer.history, address
+        assert ("/book/%d" % book in answer.text) == address.startswith("/videos"), address
+    # Both spellings work, and the library's own address stays in front
+    answer = admin.get("/audios", allow_redirects=False)
+    assert answer.status_code == 308
+    assert urlsplit(answer.headers["Location"]).path == admin.server.path + "/audio"
+    assert not admin.get("/videos/stored").history
 
 
 # ------------------------------------------------------------------------------ read-along books
